@@ -6,6 +6,7 @@ import { BoutonGhost, BoutonPrimaire, BoutonRetour, Carte, LigneMenu, Message, T
 import { C, F } from '@/constants/charte';
 import { categories } from '@/data/catalogue';
 import { supabase } from '@/lib/supabase';
+import { useAccesTickets } from '@/lib/acces-tickets';
 import {
   type Achat, type Ticket, type TicketDetail, changerPreferenceTickets, lireAchatsSansTicket,
   lirePreferenceTickets, lireTicketDetail, lireTickets, TAILLE_PAGE_TICKETS,
@@ -20,12 +21,13 @@ const lieuDate = (achat: Achat | Ticket) => `${MAGASINS[achat.magasin] ?? 'Bubbl
 
 export default function MesTickets() {
   const [client, setClient] = useState<string | null | undefined>();
+  const accesTickets = useAccesTickets(client);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setClient(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
   }, []);
-  if (client === undefined) return <ActivityIndicator style={styles.attente} color={C.violet} />;
-  if (!client) return <Redirect href="/compte" />;
+  if (client === null || accesTickets === false) return <Redirect href="/compte" />;
+  if (!client || accesTickets === null) return <ActivityIndicator style={styles.attente} color={C.violet} />;
   return <Historique key={client} client={client} />;
 }
 

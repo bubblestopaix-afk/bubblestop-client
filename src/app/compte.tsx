@@ -12,6 +12,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
+import { useAccesTickets } from '@/lib/acces-tickets';
 import { connexionGoogleNative } from '@/lib/google-natif';
 import { enregistrerPush, retirerPushAvantDeconnexion } from '@/lib/push';
 import { memoriserCodeParrain } from '@/lib/parrainage';
@@ -203,6 +204,7 @@ function confirmer(
 export default function CompteScreen() {
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<Session | null>(null);
+  const accesTickets = useAccesTickets(session?.user.id);
   const [chargement, setChargement] = useState(true);
 
   // Formulaire (reset-email = demande du code, reset-code = saisie code + nouveau mdp,
@@ -1200,15 +1202,17 @@ export default function CompteScreen() {
             {!!infoMsg && <View style={{ paddingBottom: 12 }}><Message texte={infoMsg} type={infoMsg.startsWith('✓') ? 'ok' : 'info'} /></View>}
           </Carte>
 
-          <TitreSection texte="Achats" />
-          <Carte style={{ paddingVertical: 4 }}>
-            <LigneMenu
-              titre="Mes tickets"
-              sousTitre="Historique des achats et tickets de caisse"
-              onPress={() => router.push('/mes-tickets')}
-              separateur={false}
-            />
-          </Carte>
+          {accesTickets === true && <>
+            <TitreSection texte="Achats" />
+            <Carte style={{ paddingVertical: 4 }}>
+              <LigneMenu
+                titre="Mes tickets"
+                sousTitre="Historique des achats et tickets de caisse"
+                onPress={() => router.push('/mes-tickets')}
+                separateur={false}
+              />
+            </Carte>
+          </>}
 
           {/* === Aide === */}
           <TitreSection texte="Aide" />

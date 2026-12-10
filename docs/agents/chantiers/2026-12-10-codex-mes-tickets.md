@@ -18,3 +18,9 @@ fictives. Export Expo vérifié pour le Web, iOS et Android. Le partage natif re
 Suivi du 10/12. Le détail du ticket se consulte dans l’application. Le bouton
 d’export et ses dépendances spécifiques ont été retirés. Les conditions
 d’utilisation et la politique de confidentialité décrivent la consultation.
+
+Accès individuel. Le menu Achats et la route Mes tickets demandent une
+autorisation active, accordée uniquement par le master depuis Stock. Une
+vérification manquante ou refusée masque la rubrique. Le client autorisé peut
+suspendre la réception des prochains tickets. Aucun QR de réimpression ne fait
+partie de cette mise à jour.
