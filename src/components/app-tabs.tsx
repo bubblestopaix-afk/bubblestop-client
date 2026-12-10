@@ -80,15 +80,9 @@ export default function AppTabs() {
         name="p"
         options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
       />
-      {/* 🕹️ Boba Quest (/jeu) — le jeu à collection, ouvert depuis l'accueil.
-          Route SANS onglet (même pattern que /p : jamais de `href` ici). */}
       <Tabs.Screen
-        name="jeu"
-        options={{
-          // plein écran : pas d'onglets client dans le jeu
-          tabBarStyle: { display: 'none' },
-          tabBarButton: () => null, tabBarItemStyle: { display: 'none' },
-        }}
+        name="mes-tickets"
+        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
       />
       {/* 🗼 Boba Tower (/boba-tower) — le jeu d'adresse, ouvert depuis l'accueil.
           Route SANS onglet (même pattern que /jeu : jamais de `href` ici, sinon

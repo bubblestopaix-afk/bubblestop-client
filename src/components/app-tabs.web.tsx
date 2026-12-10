@@ -79,14 +79,9 @@ export default function AppTabs() {
         name="p"
         options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
       />
-      {/* 🕹️ Boba Quest (/jeu) — route sans onglet (miroir du natif) */}
       <Tabs.Screen
-        name="jeu"
-        options={{
-          // plein écran : pas d'onglets client dans le jeu
-          tabBarStyle: { display: 'none' },
-          tabBarButton: () => null, tabBarItemStyle: { display: 'none' },
-        }}
+        name="mes-tickets"
+        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
       />
       {/* 🗼 Boba Tower (/boba-tower) — route sans onglet (miroir du natif) */}
       <Tabs.Screen

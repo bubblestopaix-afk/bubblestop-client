@@ -17,7 +17,7 @@ import { enregistrerPush, retirerPushAvantDeconnexion } from '@/lib/push';
 import { memoriserCodeParrain } from '@/lib/parrainage';
 import {
   lireConfigCarteCadeau, ecrireConfigCarteCadeau,
-  lireJeuFlags, ecrireJeuFlags, ConfigCarteCadeau, JeuFlags,
+  ConfigCarteCadeau,
 } from '@/lib/app-config';
 import {
   ecrireFonctionnalite, EtatFonctionnalites, FonctionnaliteId,
@@ -37,7 +37,7 @@ import {
 import PictoOffre, { FOND_PICTO } from '@/components/pictos-offres';
 
 const URL_CONFIDENTIALITE = 'https://commande.bubblestop.fr/confidentialite';
-const URL_REGLEMENT_BOBA_QUEST = 'https://commande.bubblestop.fr/reglement-boba-quest';
+const URL_CONDITIONS = 'https://commande.bubblestop.fr/conditions-utilisation';
 const EMAIL_CONTACT = 'contact@bubblestop.fr';
 type CibleMessageCaisse = MagasinId | 'toutes';
 
@@ -296,9 +296,6 @@ export default function CompteScreen() {
   const [fonctionnalites, setFonctionnalites] = useState<EtatFonctionnalites | null>(null);
   const [fonctionnaliteBusy, setFonctionnaliteBusy] = useState<FonctionnaliteId | null>(null);
   const [fonctionnaliteEtat, setFonctionnaliteEtat] = useState<string | null>(null);
-  // 🕹️ Jeu Boba Quest : interrupteurs clients / admin (déclarés AVANT le useEffect qui les charge)
-  const [jeuFlags, setJeuFlags] = useState<JeuFlags | null>(null);
-  const [jeuBusy, setJeuBusy] = useState(false);
   // 💳 Paliers de bonus carte cadeau : configurables à distance par l'admin.
   // Les montants restent des chaînes en euros pendant la saisie, puis sont validés
   // et convertis en centimes uniquement au moment de l'enregistrement.
@@ -345,7 +342,6 @@ export default function CompteScreen() {
     if (estAdmin) {
       chargerOffres();
       lireFonctionnalites().then(setFonctionnalites);
-      lireJeuFlags().then(setJeuFlags);
       chargerConfigCarteCadeau();
     }
   }, [estAdmin]);
@@ -416,32 +412,18 @@ export default function CompteScreen() {
     setCarteCadeauBusy(false);
   };
 
-  // 🕹️ Visibilité admin / accès individuels. Le flag « tous les clients » reste
-  // piloté par le registre central.
-  const toggleJeu = async (cle: keyof JeuFlags) => {
-    if (jeuFlags === null || jeuBusy) return;
-    const nouveau = { ...jeuFlags, [cle]: !jeuFlags[cle] };
-    setJeuBusy(true);
-    setJeuFlags(nouveau); // optimiste
-    const ok = await ecrireJeuFlags({ [cle]: nouveau[cle] });
-    if (!ok) setJeuFlags(jeuFlags); // rollback si échec
-    setJeuBusy(false);
-  };
-
   const basculerFonctionnalite = async (id: FonctionnaliteId, actif: boolean) => {
     if (!fonctionnalites || fonctionnaliteBusy) return;
-    if ((id === 'jeu' && jeuBusy) || (id === 'carte_cadeau' && carteCadeauBusy)) return;
+    if (id === 'carte_cadeau' && carteCadeauBusy) return;
     const precedent = fonctionnalites;
     const suivant = { ...precedent, [id]: actif };
     setFonctionnalites(suivant);
     setFonctionnaliteBusy(id);
-    if (id === 'jeu') setJeuBusy(true);
     if (id === 'carte_cadeau') setCarteCadeauBusy(true);
     setFonctionnaliteEtat(actif ? 'Activation…' : 'Masquage…');
     const ok = await ecrireFonctionnalite(id, actif);
     if (ok) {
       // Les panneaux détaillés reflètent immédiatement la même source de vérité.
-      if (id === 'jeu') setJeuFlags((courant) => courant ? { ...courant, actif } : courant);
       if (id === 'carte_cadeau') {
         setCarteCadeauConfig((courant) => courant ? { ...courant, actif } : courant);
       }
@@ -453,7 +435,6 @@ export default function CompteScreen() {
       setFonctionnaliteEtat('Échec de l’enregistrement. La visibilité n’a pas changé.');
     }
     setFonctionnaliteBusy(null);
-    if (id === 'jeu') setJeuBusy(false);
     if (id === 'carte_cadeau') setCarteCadeauBusy(false);
   };
 
@@ -1219,6 +1200,16 @@ export default function CompteScreen() {
             {!!infoMsg && <View style={{ paddingBottom: 12 }}><Message texte={infoMsg} type={infoMsg.startsWith('✓') ? 'ok' : 'info'} /></View>}
           </Carte>
 
+          <TitreSection texte="Achats" />
+          <Carte style={{ paddingVertical: 4 }}>
+            <LigneMenu
+              titre="Mes tickets"
+              sousTitre="Historique des achats et tickets PDF"
+              onPress={() => router.push('/mes-tickets')}
+              separateur={false}
+            />
+          </Carte>
+
           {/* === Aide === */}
           <TitreSection texte="Aide" />
           <Carte style={{ paddingVertical: 4 }}>
@@ -1228,9 +1219,8 @@ export default function CompteScreen() {
               onPress={() => Linking.openURL(`mailto:${EMAIL_CONTACT}`)}
             />
             <LigneMenu
-              titre="Règlement Boba Quest"
-              sousTitre="Jeu, récompenses et validation en boutique"
-              onPress={() => Linking.openURL(URL_REGLEMENT_BOBA_QUEST)}
+              titre="Conditions d’utilisation"
+              onPress={() => Linking.openURL(URL_CONDITIONS)}
             />
             <LigneMenu
               titre="Politique de confidentialité"
@@ -1264,7 +1254,6 @@ export default function CompteScreen() {
                       value={fonctionnalites[fonctionnalite.id]}
                       onValueChange={(valeur) => basculerFonctionnalite(fonctionnalite.id, valeur)}
                       disabled={fonctionnaliteBusy !== null
-                        || (fonctionnalite.id === 'jeu' && jeuBusy)
                         || (fonctionnalite.id === 'carte_cadeau' && carteCadeauBusy)}
                       trackColor={{ true: C.vert, false: '#C9C2D6' }}
                       thumbColor="#fff"
@@ -1285,36 +1274,6 @@ export default function CompteScreen() {
               </Carte>
 
               <AdminMiseAJour />
-
-              {/* 🕹️ Le toggle « tous les clients » est dans le registre. Ici, on garde
-                  l'accès admin et le coupe-circuit des autorisations individuelles. */}
-              <Carte style={{ gap: 10 }}>
-                <Text style={styles.adminTitre}>🕹️ Boba Quest · accès avancés</Text>
-                <Text style={styles.cmdToggleSous}>
-                  Les accès individuels sont accordés membre par membre depuis l’app stock.
-                  Couper ce réglage les suspend tous sans effacer leur progression.
-                </Text>
-                <View style={styles.fonctionnaliteLigne}>
-                  <Text style={[styles.cmdMagNom, { flex: 1 }]}>Accès individuels actifs</Text>
-                  <Switch
-                    value={!!jeuFlags?.selectionActive}
-                    onValueChange={() => toggleJeu('selectionActive')}
-                    disabled={jeuFlags === null || jeuBusy}
-                    trackColor={{ true: C.vert, false: '#C9C2D6' }}
-                    thumbColor="#fff"
-                  />
-                </View>
-                <View style={styles.fonctionnaliteLigne}>
-                  <Text style={[styles.cmdMagNom, { flex: 1 }]}>Visible pour l’admin</Text>
-                  <Switch
-                    value={!!jeuFlags?.adminVisible}
-                    onValueChange={() => toggleJeu('adminVisible')}
-                    disabled={jeuFlags === null || jeuBusy}
-                    trackColor={{ true: C.vert, false: '#C9C2D6' }}
-                    thumbColor="#fff"
-                  />
-                </View>
-              </Carte>
 
               {/* 💳 Bonus de recharge : configuration LIVE lue par solde-api. */}
               <Carte style={{ gap: 12 }}>

@@ -1502,27 +1502,9 @@ try {
   assert.equal(economie.etatEstVierge({ perles: 0, collection: {}, partiesJouees: 0, capsulesOuvertes: 0, gains: [{}] }), false,
     'un prix réel gagné suffit à rendre l’état précieux');
 
-  // ============ ⚖️ INFORMATION CLIENT ============
-  const confidentialite = fs.readFileSync(path.join(racine, 'public/confidentialite.html'), 'utf8');
-  const reglement = fs.readFileSync(path.join(racine, 'public/reglement-boba-quest.html'), 'utf8');
-  const compte = fs.readFileSync(path.join(racine, 'src/app/compte.tsx'), 'utf8');
-  const hub = fs.readFileSync(path.join(racine, 'src/app/jeu/index.tsx'), 'utf8');
-  assert.match(confidentialite, /lignes d'achat nominatives[\s\S]*24 mois/i,
-    'la nouvelle finalité et sa rétention doivent être annoncées');
-  assert.match(confidentialite, /ni moyen de paiement, ni numéro de carte bancaire/i,
-    'la minimisation doit être expliquée clairement');
-  assert.match(confidentialite, /progression du jeu[\s\S]*numéro de révision technique/i,
-    'la sauvegarde de progression liée au compte doit être annoncée');
-  assert.match(confidentialite, /sauvegarde de progression Boba Quest[\s\S]*tant que le compte est actif/i,
-    'la durée de conservation de la sauvegarde doit être annoncée');
-  assert.match(reglement, /simple présentation de la carte, sans vente, ne consomme pas le prix/i,
-    'le règlement doit décrire la preuve de vente');
-  assert.match(reglement, /restaurée après une réinstallation ou un changement d'appareil/i,
-    'le règlement doit expliquer la sauvegarde liée au compte');
-  assert.match(reglement, /politique de confidentialité/i);
-  assert.match(compte, /URL_REGLEMENT_BOBA_QUEST/);
-  assert.match(hub, /reglement-boba-quest/);
-
+  // L’ancienne mécanique et ses sauvegardes restent couvertes, mais le jeu est retiré de l’application.
+  assert.equal(fs.existsSync(path.join(racine, 'src/app/jeu')), false);
+  assert.doesNotMatch(fs.readFileSync(path.join(racine, 'src/app/index.tsx'), 'utf8'), /router\.push\(['"]\/jeu/);
 
   // ============================================================================
   // 🧪 LOT F (26/07/2026) — LES 12 FAMILLES DE TESTS DE LA REFONTE (cahier §7/F1)
@@ -2820,39 +2802,6 @@ try {
   }
 
 
-  // ============ 🎬 DUEL — le couplage projectile ↔ impact ne doit pas se rompre ======
-  // Régression vécue le 27/07, remontée par Yoann après test sur iPhone : « il n'y a
-  // plus les animations d'attaques ». En réalité elles jouaient toujours — mais
-  // `ATTENTE.annonce` avait été raccourcie de 520 à 300 ms pour resserrer le rythme,
-  // sans voir que 520 n'était PAS un réglage de rythme : c'était exactement
-  // `DUREE_VOL_MS`, donc le temps de vol du projectile. Désynchronisés, les dégâts
-  // s'affichaient avant que le projectile n'arrive, et l'attaque se lisait comme si
-  // elle n'avait aucune animation.
-  // L'écran DÉRIVE désormais son attente de la durée réelle de l'effet. Ce test est un
-  // fil-piège sur ce couplage : si tu le fais tomber en refactorant, rétablis le
-  // couplage — ne le supprime pas.
-  {
-    const duel = fs.readFileSync(path.join(racine, 'src/app/jeu/duel.tsx'), 'utf8');
-    const projectiles = fs.readFileSync(path.join(racine, 'src/components/jeu/projectiles.tsx'), 'utf8');
-    assert.ok(/attenteAnnonce\s*=\s*DUREE_VOL_MS/.test(duel),
-      "duel.tsx : l'attente de l'annonce doit être DÉRIVÉE de DUREE_VOL_MS quand un projectile part");
-    assert.ok(/attenteAnnonce\s*=\s*DUREE_SOI_MS/.test(duel),
-      "duel.tsx : idem pour les effets sur soi (DUREE_SOI_MS)");
-    const vol = Number(/DUREE_VOL_MS\s*=\s*(\d+)/.exec(projectiles)[1]);
-    const soi = Number(/DUREE_SOI_MS\s*=\s*(\d+)/.exec(projectiles)[1]);
-    assert.ok(vol > 0 && vol <= 600, `DUREE_VOL_MS = ${vol} ms : hors du budget de rythme`);
-    assert.ok(soi > 0 && soi <= 700, `DUREE_SOI_MS = ${soi} ms : hors du budget de rythme`);
-
-    // 📳 UNE vibration par attaque (retour de Yoann) : aucune haptique ne doit revenir
-    // sur les événements de statut, dont un round produit jusqu'à une douzaine.
-    const tableStatut = duel.split('const REACTIONS_STATUT')[1].split('};')[0];
-    assert.ok(!/haptique/.test(tableStatut),
-      'REACTIONS_STATUT : aucune haptique ne doit être rebranchée sur les événements de statut');
-    assert.ok(/vibrationArmee\.current = null/.test(duel),
-      "duel.tsx : la vibration doit être DÉSARMÉE après le premier impact (une seule par attaque)");
-  }
-
-
   // ============================================================================
   // 🚚 LIVRAISON DU 27/07/2026 — QUATRE LOTS EN PARALLÈLE
   //   🎫 A · Passeport : la variante `{ par: 'collection' }` + interrupteur SERVEUR
@@ -3496,47 +3445,6 @@ try {
     }
   }
 
-  // --- 🧋 D · LE HUB PROMET LA GORGÉE *AVANT* LA VISITE ------------------------------
-  // La mécanique marchait déjà, mais elle n'apparaissait qu'APRÈS coup : un joueur qui
-  // n'est jamais venu ne pouvait pas découvrir que venir paie. Une récompense que le
-  // joueur ignore ne change aucun comportement. Test de SOURCE (comme le bloc 🎬 DUEL) :
-  // il empêche un futur lot de retirer la promesse sans s'en apercevoir.
-  {
-    assert.equal((hub.match(/<CarteGorgeeFraiche/g) || []).length, 1,
-      'le hub doit porter la carte de promesse de la Gorgée Fraîche, une fois et une seule');
-    const carteGorgee = hub.split('function CarteGorgeeFraiche')[1].split('\nfunction ')[0];
-    // La promesse ne se cache JAMAIS derrière une visite déjà faite : le seul repli du
-    // composant est le garde-fou de typage, et la liste des lots est construite avant
-    // que l'état de visite ne soit seulement consulté.
-    assert.equal((carteGorgee.match(/return null/g) || []).length, 1,
-      'la carte ne doit avoir qu UN seul repli (le garde-fou de typage), jamais une visite en condition');
-    assert.match(carteGorgee, /if \(!lot\) return null/,
-      'ce repli doit être celui du lot introuvable, pas « le joueur n est pas venu »');
-    assert.ok(carteGorgee.indexOf('const lots') < carteGorgee.indexOf('visite.actif'),
-      'les lots promis sont construits AVANT toute lecture de l état de visite');
-    // Les chiffres viennent de la fonction qui PAIE réellement, jamais d'une recopie.
-    assert.match(carteGorgee, /gorgeePourBoissons\(1\)/,
-      'le lot promis doit venir de gorgeePourBoissons — la fonction que crediterGorgee appelle');
-    for (const champ of ['multiplicateur', 'heuresX2', 'maxCapsulesClassiques', 'capsuleParBoissonEnPlus']) {
-      assert.ok(carteGorgee.includes(`GORGEE_FRAICHE.${champ}`),
-        `la promesse doit dériver GORGEE_FRAICHE.${champ}, jamais le recopier`);
-    }
-    for (const champ of ['perles', 'capsulesDorees', 'tournees']) {
-      assert.ok(carteGorgee.includes(`lot.${champ}`), `la promesse doit lire lot.${champ}`);
-    }
-    // Aucune valeur de l'économie recopiée en dur. On ne teste que les valeurs à deux
-    // chiffres ou plus : « 1 », « 2 », « 4 » sont trop ambigus pour être cherchés dans du
-    // JSX (tailles d'icône, pluriels), et ce sont les grands nombres qui se démodent.
-    for (const [cle, valeur] of Object.entries(economie.GORGEE_FRAICHE)) {
-      if (typeof valeur !== 'number' || valeur < 10) continue;
-      assert.equal(new RegExp(`\\b${valeur}\\b`).test(carteGorgee), false,
-        `la promesse écrit ${valeur} en dur au lieu de dériver GORGEE_FRAICHE.${cle}`);
-    }
-    // La CÉLÉBRATION (après la visite) est tenue à la même règle : elle ne doit pas
-    // annoncer une durée ou un multiplicateur que l'économie ne tient plus.
-    assert.match(hub, /Perles ×\{GORGEE_FRAICHE\.multiplicateur\} pendant \{GORGEE_FRAICHE\.heuresX2\} h/,
-      'la modale de célébration doit elle aussi dériver durée et multiplicateur');
-  }
   // Et la promesse est TENUE : ce que le hub annonce est exactement ce que le store verse.
   // (contrôle de comportement, pas de source : c'est lui qui rend le test de source utile)
   for (const boissons of [1, 2, 3, 6, 99]) {
@@ -3588,59 +3496,6 @@ try {
     'un second appel ne bouge RIEN — pas même la révision de sauvegarde');
   assert.equal(store.bossBattuCetteSemaine(), true, 'le boss reste marqué battu pour la semaine');
   store.resetBobaQuest();
-
-  // 👹 LA REVANCHE DU BOSS HEBDO NE CRÉDITE RIEN. Elle rouvre la porte du contenu le plus
-  // intéressant du jeu (« Vaincu — reviens lundi » était une récompense en forme de porte
-  // close), mais sans un centime : ni perle, ni capsule, ni éclat. Deux garanties à tenir,
-  // et l'écran est le seul endroit où elles vivent — d'où un test de SOURCE.
-  {
-    const duelRevanche = fs.readFileSync(path.join(racine, 'src/app/jeu/duel.tsx'), 'utf8');
-    const ecranArene = fs.readFileSync(path.join(racine, 'src/app/jeu/arene.tsx'), 'utf8');
-    // 1) LE CRÉDIT — la branche de revanche n'appelle AUCUNE fonction de versement. Le
-    //    garde-fou `{ deja: true }` de `victoireBoss()` ne suffit pas : un appel « qui ne
-    //    fait rien » est une bombe à retardement (il suffirait qu'un lot ajoute une ligne
-    //    AVANT le garde-fou pour transformer la revanche en distributeur).
-    const brancheBoss = duelRevanche.split("} else if (mode === 'boss') {")[1].split("} else if (mode === 'tournoi') {")[0];
-    assert.ok(brancheBoss && brancheBoss.includes('if (revanche) {'),
-      'duel.tsx : le mode boss doit distinguer la REVANCHE du combat hebdomadaire');
-    const brancheRevanche = brancheBoss.split('if (revanche) {')[1].split('} else if (gagne) {')[0];
-    for (const crediteur of [
-      'victoireBoss', 'victoireArene', 'defaiteArene', 'victoireTournoi', 'victoireTourneeDuel',
-      'crediterGorgee', 'ouvrirCapsule', 'gagnerXpPass', 'appliquerPc', 'gagnerConsommable',
-    ]) {
-      assert.equal(brancheRevanche.includes(`${crediteur}(`), false,
-        `duel.tsx : la revanche ne doit JAMAIS appeler ${crediteur}() — même « à vide »`);
-    }
-    for (const zero of ['perles: 0', 'capsules: 0', 'eclats: 0']) {
-      assert.ok(brancheRevanche.includes(zero), `duel.tsx : le récap de revanche doit poser ${zero}`);
-    }
-    // 2) L'ANNONCE — le récap ne peut PAS afficher un gain non versé : sa branche de rendu
-    //    ne contient aucune ligne de gain, par construction.
-    const recapRevanche = duelRevanche
-      .split("recap.type === 'boss' && recap.revanche > 0")[1]
-      .split("recap.type === 'boss' && recap.revanche === 0")[0];
-    assert.ok(recapRevanche.length > 0, 'duel.tsx : le récap de revanche doit exister');
-    assert.equal(/ligneGain/.test(recapRevanche), false,
-      'duel.tsx : la branche de revanche ne doit contenir AUCUNE ligne de gain');
-    assert.match(recapRevanche, /ni perles, ni capsule, ni éclats/,
-      'duel.tsx : le récap doit DIRE que la revanche ne paie rien');
-    // …tandis que le vrai combat hebdomadaire, lui, annonce toujours ses gains.
-    const recapHebdo = duelRevanche.split("recap.type === 'boss' && recap.revanche === 0")[1].split('\n              )}')[0];
-    assert.ok(/ligneGain/.test(recapHebdo),
-      'duel.tsx : le combat hebdomadaire, lui, doit continuer d annoncer ses gains');
-    // 3) SORTIR d'une revanche ne peut rien coûter : la traiter comme un combat à enjeu
-    //    afficherait une confirmation d'abandon mensongère.
-    assert.match(duelRevanche, /const aEnjeu = [^\n]*&& !revanche/,
-      'duel.tsx : une revanche n a AUCUN enjeu comptable, la sortie ne doit rien pénaliser');
-    // 4) L'Arène ne doit pas afficher la ligne de récompense au-dessus d'un bouton qui ne
-    //    paie rien : elle n'annonce que ce qui est réellement versable.
-    assert.match(ecranArene, /\{!bossBattu && \([\s\S]{0,120}?styles\.bossRecompRang/,
-      'arene.tsx : la ligne de récompense du boss doit DISPARAÎTRE une fois le boss battu');
-    assert.match(ecranArene, /aucune perle, aucune capsule, aucun éclat/,
-      'arene.tsx : le bloc de revanche doit annoncer clairement qu il ne paie rien');
-    assert.match(ecranArene, /revanche=\$\{palierRevanche\(\)\}/,
-      'arene.tsx : le palier de revanche passe par la ROUTE, pas par une seconde source de vérité');
-  }
 
   // ==================================================================================
   // 🔗🌀 A · INVARIANTS DE PLATEAU — les perles qui n'ont de sens QU'EN PAIRE

@@ -8,13 +8,11 @@ import { useFocusEffect } from 'expo-router';
 
 import {
   ecrireConfigCarteCadeau,
-  ecrireJeuFlags,
   lireConfigCarteCadeau,
-  lireJeuFlags,
 } from '@/lib/app-config';
 import { supabase } from '@/lib/supabase';
 
-type SourceFonctionnalite = 'jeu' | 'carte_cadeau' | 'generique';
+type SourceFonctionnalite = 'carte_cadeau' | 'generique';
 
 export type DefinitionFonctionnalite = {
   id: string;
@@ -30,13 +28,6 @@ export type DefinitionFonctionnalite = {
  * `useFonctionnalite('<id>')` pour protéger ses entrées et sa route directe.
  */
 export const REGISTRE_FONCTIONNALITES = [
-  {
-    id: 'jeu',
-    titre: 'Boba Quest',
-    description: 'Carte d’accueil et accès à tous les écrans du jeu.',
-    source: 'jeu',
-    actifParDefaut: false,
-  },
   {
     id: 'carte_cadeau',
     titre: 'Carte cadeau · solde prépayé',
@@ -120,14 +111,12 @@ export async function lireFonctionnalites(): Promise<EtatFonctionnalites> {
   lectureEnCours = (async () => {
     const cache = parserCache(await AsyncStorage.getItem(CACHE_FONCTIONNALITES).catch(() => null));
     const base = cache ?? dernierEtat;
-    const [generiques, jeu, carteCadeau] = await Promise.all([
+    const [generiques, carteCadeau] = await Promise.all([
       lireGeneriques(),
-      lireJeuFlags(),
       lireConfigCarteCadeau(),
     ]);
 
     const suivant = Object.fromEntries(REGISTRE_FONCTIONNALITES.map((f) => {
-      if (f.source === 'jeu') return [f.id, jeu?.actif ?? base[f.id]];
       if (f.source === 'carte_cadeau') return [f.id, carteCadeau?.actif ?? base[f.id]];
       const valeur = generiques?.[f.id];
       return [f.id, typeof valeur === 'boolean' ? valeur : base[f.id] ?? f.actifParDefaut];
@@ -155,15 +144,13 @@ async function ecrireGenerique(id: FonctionnaliteId, actif: boolean): Promise<bo
 }
 
 /**
- * Écriture admin. Les sources historiques du jeu et de la carte cadeau restent les
- * sources de vérité afin que l'Edge Function et les anciennes versions restent alignées.
+ * Écriture admin. Les réglages historiques de la carte cadeau restent la
+ * source de vérité afin que l'Edge Function et les anciennes versions restent alignées.
  */
 export async function ecrireFonctionnalite(id: FonctionnaliteId, actif: boolean): Promise<boolean> {
   const source = definition(id).source;
   let ok = false;
-  if (source === 'jeu') {
-    ok = await ecrireJeuFlags({ actif });
-  } else if (source === 'carte_cadeau') {
+  if (source === 'carte_cadeau') {
     const config = await lireConfigCarteCadeau();
     ok = !!config && await ecrireConfigCarteCadeau({ ...config, actif });
   } else {

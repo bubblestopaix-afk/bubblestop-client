@@ -1,5 +1,5 @@
 // === Accueil Bubble Stop (DA kawaii) ===
-// Header violet à vagues, offres, vitrine produits sur pastels, Boba Quest, fidélité.
+// Header violet à vagues, offres, vitrine produits sur pastels et fidélité.
 import { useEffect, useState, useCallback } from 'react';
 import { StyleSheet, View, Text, ScrollView, Pressable, Image, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,14 +8,13 @@ import { SvgXml } from 'react-native-svg';
 
 import CadeauAnniversaire from '@/components/cadeau-anniversaire';
 import { supabase } from '@/lib/supabase';
-import { useJeuVisible, useRoueDuMoisVisible, useTowerVisible } from '@/lib/app-config';
+import { useRoueDuMoisVisible, useTowerVisible } from '@/lib/app-config';
 import { useFonctionnalite } from '@/lib/fonctionnalites';
 import { useEstConnecte } from '@/components/garde-jeu';
 import { magasinOffresDepuisProfil, offreEnCours, offreVisiblePour } from '@/lib/offres';
-import { constaterFidelite } from '@/lib/visites';
 import { BORD, C, F, OMBRE, OMBRE_VIOLETTE, R } from '@/constants/charte';
 import {
-  BoutonGhost, Chevron, Etincelle, MascottePerle, Message, TitreKawaii,
+  BoutonGhost, Chevron, Etincelle, Message, TitreKawaii,
 } from '@/components/ui-kit';
 import { LogoBubbleStop } from '@/components/logo-bubblestop';
 import RappelNotifs from '@/components/rappel-notifs';
@@ -62,7 +61,6 @@ function VaguesFidelite() {
 
 export default function AccueilScreen() {
   const insets = useSafeAreaInsets();
-  const jeuFlag = useJeuVisible(); // 🕹️ flag serveur : la carte Boba Quest s'affiche ou pas
   const towerFlag = useTowerVisible(); // 🗼 flag serveur INDÉPENDANT : la carte Boba Tower
   const roueFlag = useRoueDuMoisVisible(); // 🎡 flag serveur INDÉPENDANT : la carte Roue du Mois
   const offresFlag = useFonctionnalite('offres');
@@ -136,17 +134,11 @@ export default function AccueilScreen() {
       // Carte de fidélité : tampons / cadeaux en direct
       if (p?.numero_fidelite) {
         const { data: f, error: erreurCarte } = await supabase.from('fidelite_cloud')
-          .select('tampons, cadeaux, cartes_completees').eq('numero_fidelite', p.numero_fidelite).maybeSingle();
+          .select('tampons, cadeaux').eq('numero_fidelite', p.numero_fidelite).maybeSingle();
         if (erreurCarte) echec = true;
         else {
           setCarte(f ? { tampons: Number(f.tampons) || 0, cadeaux: Number(f.cadeaux) || 0 } : null);
-          // 🧋 26/07 — LA GORGÉE FRAÎCHE. `tampons` est le compteur INTRA-carte (« n/9 ») :
-          // il retombe à 0 à chaque carte remplie, d'où `cartes_completees` ajouté au
-          // select pour reconstituer un total MONOTONE. `lib/visites` en déduit les achats
-          // RÉELS (en retirant la part des tampons gagnés dans le jeu, lue côté serveur)
-          // et les met de côté ; c'est Boba Quest qui récompense à l'ouverture.
-          // Volontairement sans await : jamais bloquer le rendu de l'accueil pour ça.
-          if (f) void constaterFidelite(f.tampons, (f as { cartes_completees?: unknown }).cartes_completees);
+
         }
       }
 
@@ -301,26 +293,6 @@ export default function AccueilScreen() {
             </ScrollView>
           </View>
 
-          {/* === 🕹️ Boba Quest : visible pour tous, pour une sélection de membres,
-               ou pour l'admin selon les réglages serveur (cf. AGENTS.md). === */}
-          {jeuFlag.visible && estConnecte === true && (
-            <Pressable style={styles.jeu} onPress={() => router.push('/jeu' as any)}>
-              <MascottePerle taille={46} />
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={styles.jeuTitre}>Boba Quest</Text>
-                  <View style={styles.jeuBadge}><Text style={styles.jeuBadgeTxt}>NOUVEAU</Text></View>
-                </View>
-                <Text style={styles.jeuSous}>Joue, collectionne, gagne de vrais prix !</Text>
-              </View>
-              <Chevron couleur={C.roseFonce} />
-            </Pressable>
-          )}
-
-          {/* === 🗼 Boba Tower : le 2e jeu, INDÉPENDANT de Boba Quest (toggle serveur
-               `boba_tower`, fail-closed). Masqué → aucune carte, aucun lien mort.
-               Les sous-titres différencient les deux jeux : Quest = collection et
-               combats, Tower = parties rapides et records. === */}
           {towerFlag.visible && estConnecte === true && (
             <Pressable
               style={styles.tower}
@@ -357,8 +329,6 @@ const styles = StyleSheet.create({
   },
   logo: { fontFamily: F.logo, fontSize: 30, color: '#fff', letterSpacing: 0.5 },
   salut: { fontFamily: F.t600, fontSize: 15.5, color: C.surViolet },
-  // L'accueil respire sous le prénom ; la vitrine sépare ensuite naturellement
-  // l'en-tête de Boba Quest au lieu de coller la carte au bord du header.
   contenu: { paddingHorizontal: 18, gap: 16, marginTop: 14 },
 
   // Vitrine boissons : accès au menu de consultation, jamais à la commande.
@@ -379,18 +349,6 @@ const styles = StyleSheet.create({
     textAlign: 'center', paddingLeft: 2, flexShrink: 1,
   },
 
-  // Boba Quest (jeu à collection) — carte rose pâle à mascotte
-  jeu: {
-    backgroundColor: C.rosePale, borderRadius: R.carte, paddingVertical: 13, paddingHorizontal: 16,
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: BORD.largeur, borderColor: BORD.surPastel, ...OMBRE,
-  },
-  jeuTitre: { fontFamily: F.titre, fontSize: 17, color: C.violet },
-  jeuBadge: { backgroundColor: '#FFC4DD', borderRadius: R.pill, paddingVertical: 3, paddingHorizontal: 8 },
-  jeuBadgeTxt: { fontFamily: F.t800, fontSize: 10, color: C.roseFonce, letterSpacing: 0.4 },
-  jeuSous: { fontFamily: F.t500, fontSize: 12.5, color: C.roseFonce, marginTop: 3 },
-
-  // Boba Tower (jeu d'adresse) — carte vert pâle, pendant de la rose Boba Quest
   tower: {
     backgroundColor: C.vertPale, borderRadius: R.carte, paddingVertical: 13, paddingHorizontal: 16,
     flexDirection: 'row', alignItems: 'center', gap: 12,
