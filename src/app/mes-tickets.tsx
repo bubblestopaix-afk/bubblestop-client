@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonGhost, BoutonPrimaire, BoutonRetour, Carte, LigneMenu, Message, TitreKawaii, TitreSection } from '@/components/ui-kit';
 import { C, F } from '@/constants/charte';
 import { categories } from '@/data/catalogue';
-import { exporterTicket } from '@/lib/export-ticket';
 import { supabase } from '@/lib/supabase';
 import {
   type Achat, type Ticket, type TicketDetail, changerPreferenceTickets, lireAchatsSansTicket,
@@ -122,9 +121,6 @@ function Historique({ client }: { client: string }) {
       {detail ? (
         <Carte style={styles.carte}>
           <Text style={styles.texte}>{lieuDate(detail)}</Text>
-          <BoutonPrimaire titre="Enregistrer le PDF" loading={busy} onPress={() => {
-            void faire(() => exporterTicket(detail, () => vivant.current), 'Impossible d’enregistrer le PDF sur cet appareil.');
-          }} />
           <View style={styles.ticket}>
             {detail.lignes.map((ligne, index) => <Text key={index} style={styles.ligneTicket}>{ligne || ' '}</Text>)}
           </View>
@@ -138,7 +134,7 @@ function Historique({ client }: { client: string }) {
                 <Text style={styles.texte}>{actif
                   ? 'Présente ta carte fidélité en caisse ou à la borne. Tes nouveaux tickets s’ajoutent après le paiement.'
                   : 'Active les tickets numériques pour les retrouver automatiquement après tes prochains achats avec ta carte fidélité.'}</Text>
-                <Text style={styles.texte}>Tu peux demander une impression en boutique. Tes PDF sont disponibles pendant 24 mois.</Text>
+                <Text style={styles.texte}>Tu peux demander une impression en boutique. Tes tickets sont disponibles pendant 24 mois.</Text>
                 {!actif && <BoutonGhost titre="Politique de confidentialité" onPress={() => {
                   void Linking.openURL('https://commande.bubblestop.fr/confidentialite');
                 }} />}
@@ -159,7 +155,7 @@ function Historique({ client }: { client: string }) {
 
               {achats.length > 0 && (
                 <>
-                  <TitreSection texte="Achats sans ticket PDF" />
+                  <TitreSection texte="Achats sans ticket" />
                   <Carte>
                     {achats.map((achat, index) => (
                       <LigneMenu key={achat.transaction_id} titre={lieuDate(achat)} sousTitre={libelleAchat(achat)}

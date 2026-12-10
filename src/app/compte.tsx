@@ -1204,7 +1204,7 @@ export default function CompteScreen() {
           <Carte style={{ paddingVertical: 4 }}>
             <LigneMenu
               titre="Mes tickets"
-              sousTitre="Historique des achats et tickets PDF"
+              sousTitre="Historique des achats et tickets de caisse"
               onPress={() => router.push('/mes-tickets')}
               separateur={false}
             />

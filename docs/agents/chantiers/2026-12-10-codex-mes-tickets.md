@@ -14,3 +14,7 @@ nouveau binaire contenant Expo Sharing. La migration et la passerelle du POS doi
 TERMINÉ pour le code local. Parcours Web et PDF vérifiés dans Chrome avec données
 fictives. Export Expo vérifié pour le Web, iOS et Android. Le partage natif reste
 à essayer sur appareil avec le nouveau binaire.
+
+Suivi du 10/12. Le détail du ticket se consulte dans l’application. Le bouton
+d’export et ses dépendances spécifiques ont été retirés. Les conditions
+d’utilisation et la politique de confidentialité décrivent la consultation.
