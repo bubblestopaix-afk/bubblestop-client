@@ -57,10 +57,10 @@ const PRESETS_OFFRES = [
   },
   {
     id: 'install-appli', emoji: '📲', nom: 'Bonus install',
-    apercu: 'Faire installer l\'appli (+1 tampon auto)',
-    titre: '📲 Installe l\'appli = 1 tampon offert',
-    message: 'Télécharge l\'appli Bubble Stop et lie ta carte de fidélité : 1 tampon de bienvenue offert automatiquement. Suis tes tampons et profite des offres !',
-    conseil: 'Le tampon de bienvenue est crédité automatiquement à la liaison de la carte — aucune manip en caisse.',
+    apercu: 'Un tampon bonus au premier achat',
+    titre: '📲 Un tampon de bienvenue en plus',
+    message: 'Présente ta carte Bubble Stop en boutique et reçois un tampon de bienvenue après ta première boisson payée.',
+    conseil: 'Le tampon est crédité après synchronisation de la première boisson payée.',
   },
   {
     id: 'avant-premiere', emoji: '🆕', nom: 'Avant-première',
@@ -109,9 +109,9 @@ const PRESETS_OFFRES = [
   {
     id: 'parrainage', emoji: '🤝', nom: 'Parrainage',
     apercu: 'Tes clients recrutent pour toi',
-    titre: '🤝 Amène un ami, gagnez 2 tampons',
-    message: 'Ton ami fait son 1er achat en boutique avec ton numéro de carte ? Vous gagnez chacun 1 tampon !',
-    conseil: 'En caisse : ajouter le tampon manuellement chez le parrain ET le filleul.',
+    titre: '🤝 Invite un ami et gagnez des tampons',
+    message: 'Ton ami saisit ton code avant son premier achat. Vous recevez vos tampons après une boisson payée sur chacune de vos cartes.',
+    conseil: 'Le serveur crédite les deux cartes automatiquement. Aucun ajout manuel en caisse.',
   },
   {
     id: 'story', emoji: '📸', nom: 'Story = topping',
@@ -1855,7 +1855,7 @@ export default function CompteScreen() {
                   onSubmitEditing={() => Keyboard.dismiss()}
                 />
                 <Text style={styles.aideChamp}>
-                  🤝 Demande à ton parrain le numéro à 8 chiffres affiché sous son QR dans Fidélité → Parrainage. C'est son code parrain — n'entre pas ton propre numéro. Les bonus arrivent après ton premier achat en boutique.
+                  🤝 Demande à ton parrain le numéro à 8 chiffres affiché sous son QR dans Fidélité → Parrainage. C'est son code parrain — n'entre pas ton propre numéro. Entre le code avant ton premier achat. Chacun doit avoir payé une boisson sur sa carte.
                 </Text>
               </>
             )}

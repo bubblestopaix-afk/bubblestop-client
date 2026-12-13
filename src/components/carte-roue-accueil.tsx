@@ -38,13 +38,13 @@ export default function CarteRoueAccueil({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.carte, pressed && s.presse]}
       accessibilityRole="button"
-      accessibilityLabel="La Roue du Mois : un tour gratuit par mois. Ouvrir ma roue"
+      accessibilityLabel="La Roue du Mois. Premier tour sans achat. Ouvrir ma roue"
       accessibilityHint="Consulte ton tour et tes lots du mois.">
       <Text style={s.badge}>TON RENDEZ-VOUS DU MOIS</Text>
       <View style={s.ligne}>
         <View style={s.textes}>
           <Text style={s.titre}>La Roue{ '\n' }du Mois</Text>
-          <Text style={s.sousTitre}>1 tour gratuit par mois,{ '\n' }des lots à savourer en boutique.</Text>
+          <Text style={s.sousTitre}>Premier tour sans achat.{ '\n' }Un achat débloque la suite.</Text>
         </View>
         <PetiteRoue />
       </View>

@@ -3,7 +3,7 @@
 // s'ouvre (appli installée ou appli web commande.bubblestop.fr).
 // Connecté : le parrainage s'applique TOUT SEUL. Pas connecté : le code est mémorisé
 // et appliqué automatiquement après l'inscription/connexion (_layout).
-// Les tampons (parrain + filleul) sont crédités au 1er achat en boutique du filleul.
+// Les tampons (parrain + filleul) sont crédités après achat sur les deux cartes.
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Platform, Linking } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -50,7 +50,7 @@ export default function LienParrainage() {
           <>
             <Message type="ok" texte={msg || 'Parrainage enregistré !'} />
             <Text style={styles.texte}>
-              Ton tampon de bienvenue est offert dès l'activation de ta carte. Les bonus de parrainage seront crédités automatiquement après ton premier achat en boutique.
+              Présente ta carte pour obtenir ton tampon de bienvenue après ta première boisson payée. Chacun doit avoir payé une boisson avec sa propre carte pour obtenir le bonus de parrainage.
             </Text>
             <BoutonPrimaire titre="Voir ma carte de fidélité" onPress={() => router.replace('/explore')} />
           </>
@@ -63,8 +63,8 @@ export default function LienParrainage() {
               <Text style={styles.code} selectable>{code}</Text>
             </View>
             <Text style={styles.texte}>
-              Crée ton compte (ou connecte-toi) : ton parrainage s'appliquera automatiquement,
-              ton tampon de bienvenue sera offert à l'activation de ta carte, puis les bonus de parrainage arriveront après ton premier achat en boutique.
+              Connecte-toi avant ton premier achat, dans les 60 jours suivant ton inscription.
+              Le tampon de bienvenue arrive après ta première boisson payée. Le parrainage exige un achat sur chaque carte.
             </Text>
             <BoutonPrimaire titre="Créer mon compte / me connecter" onPress={() => router.replace('/compte')} />
             {/* Sur le WEB (scan caméra sans l'appli) : liens stores. Après l'installation,

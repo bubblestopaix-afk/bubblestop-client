@@ -4,8 +4,7 @@
 // Si le filleul n'est pas encore connecté au moment du scan, le code est MÉMORISÉ
 // puis appliqué automatiquement dès qu'une session existe (_layout / route /p) —
 // Le code scanné est mémorisé jusqu'à la première session authentifiée.
-// Les récompenses (parrain / filleul) restent créditées par l'agent à la 1ère
-// commande du filleul — le QR ne fait qu'automatiser la LIAISON parrain-filleul.
+// Le QR automatise la liaison. Seul le serveur vérifie les achats des deux comptes.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 

@@ -34,7 +34,7 @@ const VAGUES_ROUE_XML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36
 // humain — jamais un code d'erreur brut face au client.
 function messageDoux(brut: string): string {
   const m = brut.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (m.includes('conditions roue non remplies')) return 'Ta roue se débloque dès un premier scan de ta carte en boutique. Actualise pour voir tes conditions.';
+  if (m.includes('conditions roue non remplies')) return 'Actualise pour vérifier les conditions de ton prochain tour.';
   if (m.includes('plafond')) {
     // Cas migration : le quota roue du mois est PARTAGÉ avec l'ancienne roulette Quest.
     return 'Ton lot roue est déjà réservé pour ce mois-ci — vois en boutique.';
@@ -111,7 +111,7 @@ export default function RoueScreen() {
   if (!clientId) return (
     <InviteInscription
       emoji="🎡"
-      texte="La Roue du Mois offre un tour gratuit par mois, dès un premier scan de ta carte en boutique. Aucun achat nécessaire."
+      texte="Premier tour sans achat après un scan en boutique, sans lot boisson. Une boisson payée sur ta carte débloque les mois suivants."
     />
   );
   return <RoueContenu key={clientId} />;
@@ -133,8 +133,7 @@ function RoueRepli() {
           <Text style={styles.repliEmoji}>🎡</Text>
           <Text style={styles.repliTitre}>La Roue du Mois arrive bientôt</Text>
           <Text style={styles.repliTexte}>
-            Elle n’est pas encore ouverte sur ton appli. Reviens vite — un tour gratuit
-            par mois, avec de vrais lots à récupérer en boutique.
+            Elle n’est pas encore ouverte sur ton appli. Reviens vite pour découvrir les lots à récupérer en boutique.
           </Text>
           <BoutonPrimaire titre="Retour" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
         </View>
@@ -330,6 +329,7 @@ function RoueContenu() {
 
   const joursRestants = joursAvantMoisSuivant(new Date());
   const conditions = messageEligibiliteRoue(eligibilite);
+  const decouverte = (dejaJoue ? verrou?.decouverte : eligibilite?.premierTour) === true;
   const peutLancer = eligibilite?.autorisee === true;
   const segmentMisEnAvant = revele ? revele.id : (dejaJoue && !enCours && verrou ? verrou.finalId : null);
   // Validité 30 jours : comptée depuis le TIRAGE (voir expireLe — l'appli sous-promet,
@@ -356,7 +356,7 @@ function RoueContenu() {
           <Etincelle taille={9} couleur="#CBB6E8" style={{ position: 'absolute', top: 40, right: 20 }} />
           <Etincelle taille={11} couleur={C.rose} style={{ position: 'absolute', bottom: 26, left: 22 }} />
           <View style={styles.rouePill}>
-            <Text style={styles.rouePillTxt}>1 tour gratuit chaque mois · toujours gagnant</Text>
+            <Text style={styles.rouePillTxt}>{decouverte ? 'Premier tour · sans achat' : 'Un tour par mois au maximum'}</Text>
           </View>
 
           <View style={styles.roueZone}>
@@ -377,7 +377,7 @@ function RoueContenu() {
                   { transform: [{ rotate: rotation.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] }) }] },
                 ]}
               >
-                <RoueSvg misEnAvantId={segmentMisEnAvant} />
+                <RoueSvg misEnAvantId={segmentMisEnAvant} decouverte={decouverte} />
               </Animated.View>
 
               {/* 🧋 La mascotte perle trône au moyeu et reste DROITE pendant que la roue
@@ -412,7 +412,8 @@ function RoueContenu() {
         </View>
 
         <Text style={styles.legende}>
-          🧋 Lots réels, à récupérer en boutique avec ta carte — quand tu veux, valables {LOT_VALIDITE_JOURS} jours.
+          {decouverte ? 'Premier tour sans lot boisson. Pour les mois suivants, une seule boisson payée avec ta carte suffit.' : 'Après le premier tour, une boisson payée avec ta carte suffit pour tous les mois suivants.'}
+          {'\n'}Lots valables {LOT_VALIDITE_JOURS} jours.
         </Text>
         {!dejaJoue && !!conditions && (
           <View>
@@ -491,7 +492,7 @@ function RoueContenu() {
             <TrioPastilles />
             <Text style={styles.chancesTitre}>Tes chances</Text>
           </View>
-          {pourcentagesHonnetes().map((ligne) => (
+          {pourcentagesHonnetes(decouverte).map((ligne) => (
             <View key={ligne.id} style={styles.chanceLigne}>
               <View style={[styles.chancePastille, { backgroundColor: couleurDe(ligne.id) }]} />
               <IconeRoue id={ligne.id as IdSegmentRoue} variante="mono" couleur={C.violet} taille={17} />
@@ -501,7 +502,7 @@ function RoueContenu() {
               </Text>
             </View>
           ))}
-          <Text style={styles.conditionBoisson}>Boisson offerte : la plus grande taille disponible dans la catégorie choisie.</Text>
+          <Text style={styles.conditionBoisson}>{decouverte ? 'Au premier tour, la case boisson est remplacée par un tampon, y compris en cas de relance.' : 'La boisson offerte correspond à la plus grande taille disponible.'}</Text>
           <Text style={styles.chancesNote}>
             Le lot est tiré selon ces pourcentages exacts, avant même que la roue tourne —
             les parts sont dessinées égales pour rester lisibles. « Nouveau tour » relance
@@ -616,7 +617,7 @@ function couperLibelle(texte: string): string[] {
 // radial se lit la tête penchée et buterait dans la flèche en haut). Aucun % ICI :
 // les chances exactes vivent dans la liste sous la roue. `misEnAvantId` éteint les
 // autres parts à l'arrêt — la cérémonie désigne le lot sans texte en plus.
-function RoueSvg({ misEnAvantId }: { misEnAvantId: string | null }) {
+function RoueSvg({ misEnAvantId, decouverte }: { misEnAvantId: string | null; decouverte: boolean }) {
   const cx = TAILLE / 2, cy = TAILLE / 2;
   const pt = (angleDeg: number, r: number) => {
     const a = (angleDeg * Math.PI) / 180;
@@ -638,7 +639,8 @@ function RoueSvg({ misEnAvantId }: { misEnAvantId: string | null }) {
         // Moitié BASSE (90°..270°) : une rotation nue mettrait le texte à l'envers —
         // on le retourne d'un demi-tour pour qu'il reste lisible.
         const rot = centre > 90 && centre < 270 ? centre + 180 : centre;
-        const lignes = couperLibelle(seg.libelle);
+        const lot = decouverte && seg.id === 'boisson' ? SEGMENTS_ROUE[0] : seg;
+        const lignes = couperLibelle(lot.libelle);
         const interligne = POLICE_ROUE * 1.06;
         // Bloc icône + libellé, centré sur pTxt. L'ancien calcul traitait l'emoji comme
         // UNE ligne de texte (11,7 px) ; une icône de 32 px déborde de 16 px sous son
@@ -664,7 +666,7 @@ function RoueSvg({ misEnAvantId }: { misEnAvantId: string | null }) {
                 + `translate(${pTxt.x - TAILLE_ICONE / 2} ${yIcone}) `
                 + `scale(${TAILLE_ICONE / 96})`}
             >
-              <MotifRoueMono id={seg.id as IdSegmentRoue} couleur={sombre ? '#2A1D46' : '#fff'} />
+              <MotifRoueMono id={lot.id as IdSegmentRoue} couleur={sombre ? '#2A1D46' : '#fff'} />
             </G>
             {lignes.map((ligne, n) => (
               <SvgText

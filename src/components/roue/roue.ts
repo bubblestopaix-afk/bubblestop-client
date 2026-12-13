@@ -215,9 +215,10 @@ export function joursAvantMoisSuivant(d: Date): number {
  * elle qui rend le découpage égal de la roue défendable — elle s'affiche SOUS la
  * roue, jamais dessus (un % par part rendrait la roue illisible et redondante).
  */
-export function pourcentagesHonnetes(): { id: string; libelle: string; pct: number }[] {
+export function pourcentagesHonnetes(decouverte = false): { id: string; libelle: string; pct: number }[] {
   const total = SEGMENTS_ROUE.reduce((s, x) => s + x.poids, 0);
   // Le libellé de GAIN quand il existe : cette liste EXPLIQUE les lots (« Double
   // topping offert »), là où la roue n'a la place que du libellé court.
-  return SEGMENTS_ROUE.map((s) => ({ id: s.id, libelle: s.libelleGain ?? s.libelle, pct: (s.poids / total) * 100 }));
+  return SEGMENTS_ROUE.map((s) => ({ id: s.id, libelle: s.libelleGain ?? s.libelle, pct: (decouverte && s.id === 'tampon1') ? 24
+    : (decouverte && s.id === 'boisson') ? 0 : (s.poids / total) * 100 }));
 }

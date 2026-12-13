@@ -36,6 +36,17 @@ const resultat={ok:true,mois:'2026-09',deja_creee:false,demande:{
   for(const conditions of [null,{}, {...eligible,autorisee:'oui'}, {...eligible,disponible_le:'invalide'}, {...eligible,scan_requis:true}]) {
     assert.throws(()=>adaptateur.lireEtatRoueServeur({...lecture,eligibilite:conditions},'compte-fictif',false));
   }
+  const gratuit = {...eligible,premier_tour:true,achat_requis:false};
+  const decouverte = adaptateur.lireEtatRoueServeur({...lecture,eligibilite:gratuit},'compte-fictif',false);
+  assert.equal(decouverte.eligibilite.premierTour,true);
+  const chances=roue.pourcentagesHonnetes(true);
+  assert.equal(chances.find(s=>s.id==='boisson').pct,0);
+  assert.equal(chances.find(s=>s.id==='tampon1').pct,24);
+  assert.equal(chances.reduce((total,x)=>total+x.pct,0),100);
+  const bloque={...eligible,premier_tour:false,autorisee:false,achat_requis:true};
+  const suite=adaptateur.lireEtatRoueServeur({...lecture,eligibilite:bloque},'compte-fictif',false);
+  assert.match(adaptateur.messageEligibiliteRoue(suite.eligibilite),/Un seul achat suffit/);
+  assert.throws(()=>adaptateur.lireEtatRoueServeur({...lecture,eligibilite:{...bloque,autorisee:true}},'compte-fictif',false));
   const attente={autorisee:false,disponibleLe:'2099-10-20T10:00:00Z',scanRequis:true};
   assert.match(adaptateur.messageEligibiliteRoue(attente),/20 octobre.*premier scan/);
   assert.doesNotMatch(adaptateur.messageEligibiliteRoue({...attente,scanRequis:false}),/7 jours/);
@@ -52,7 +63,7 @@ const resultat={ok:true,mois:'2026-09',deja_creee:false,demande:{
   }}};
   const pont=moduleTs('src/lib/recompenses-jeu.ts',{'@/lib/supabase':{supabase},'./roue-serveur':adaptateur});
   const premier=await pont.chargerRoueDuMois(true);
-  assert.deepEqual(JSON.parse(JSON.stringify(dernierCorps)),{action:'tirer-roue'});
+  assert.deepEqual(JSON.parse(JSON.stringify(dernierCorps)),{action:'tirer-roue',regles_roue:2});
   resultat.deja_creee=true;
   const second=await pont.chargerRoueDuMois(true);
   assert.equal(second.tirage.code,premier.tirage.code);assert.equal(second.dejaCreee,true);

@@ -46,7 +46,7 @@ export async function chargerRoueDuMois(creer = false): Promise<EtatRoueServeur>
   const clientId = avant.session?.user.id;
   if (!clientId) throw new Error('session invalide');
   const { data, error } = await supabase.functions.invoke('jeu-recompenses', {
-    body: { action: creer ? 'tirer-roue' : 'etat-roue' },
+    body: { action: creer ? 'tirer-roue' : 'etat-roue', regles_roue: 2 },
   });
   await verifierReponse(data, error);
   const { data: apres } = await supabase.auth.getSession();

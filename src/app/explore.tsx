@@ -172,7 +172,7 @@ export default function FideliteScreen() {
   }, [charger]);
 
   // Active la carte du compte : un NUMÉRO DE FIDÉLITÉ unique est généré côté serveur (RPC),
-  // sans téléphone. Le trigger crédite +1 tampon de bienvenue à la 1ère activation.
+  // sans téléphone. Le serveur attend la première boisson payée.
   const [bienvenue, setBienvenue] = useState(false);
   const activerCarte = async () => {
     setEnreg(true);
@@ -242,9 +242,9 @@ export default function FideliteScreen() {
                   <Text style={styles.bienvenuePlus}>+1</Text>
                 </View>
                 <View style={styles.bienvenueContenu}>
-                  <Text style={styles.bienvenueTitre}>Ton premier tampon est offert !</Text>
+                  <Text style={styles.bienvenueTitre}>Un tampon de bienvenue en plus !</Text>
                   <Text style={styles.bienvenueTexte}>
-                    Ta carte est activée. Le tampon de bienvenue est ajouté automatiquement — rien à faire en caisse.
+                    Présente ta carte en boutique. Ton tampon de bienvenue sera ajouté après le premier achat d’une boisson payée.
                     Il peut apparaître dans quelques instants.
                   </Text>
                 </View>
@@ -335,7 +335,7 @@ export default function FideliteScreen() {
             <Text style={styles.liaisonTitre}>Active ta carte</Text>
             <View style={styles.bonusActivation}>
               <Text style={styles.bonusActivationNombre}>+1</Text>
-              <Text style={styles.bonusActivationTexte}>tampon de bienvenue offert dès l'activation</Text>
+              <Text style={styles.bonusActivationTexte}>tampon de bienvenue après ta première boisson payée</Text>
             </View>
             <Text style={styles.aide}>
               Active ta carte de fidélité en un geste. Tu reçois un numéro de fidélité
@@ -351,7 +351,7 @@ export default function FideliteScreen() {
           </View>
         )}
 
-        {/* 🤝 Parrainage : mon code + saisir un code (récompenses à la 1ère commande du filleul) */}
+        {/* 🤝 Parrainage : mon code + saisir un code (récompenses après achat sur les deux cartes) */}
         <Parrainage />
 
       </ScrollView>
